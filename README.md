@@ -25,7 +25,24 @@ set -a && . ./.env && set +a
 uv run bedrock_test.py                 # Claude via boto3 Converse
 uv run bedrock_openai_test.py          # gpt-oss via the OpenAI client
 uv run bedrock_anthropic_sdk_test.py   # Claude via the Anthropic Bedrock SDK
+uv run bedrock_access_key_test.py      # Claude via boto3, IAM access keys (SigV4)
 ```
+
+### Using IAM access keys instead of a bearer token
+
+`bedrock_access_key_test.py` authenticates with ordinary AWS credentials
+instead of the bearer token. Issue a scoped, invoke-only key pair with:
+
+```bash
+scripts/create-bedrock-key.sh --access-key <iam-user>
+```
+
+Then export `AWS_ACCESS_KEY_ID` / `AWS_SECRET_ACCESS_KEY`, or preferably store
+them in a profile (`aws configure --profile bedrock`) and set
+`AWS_PROFILE=bedrock`. Never use root-user access keys. Access keys don't
+expire, so rotate them: IAM allows two per user, so you can switch over
+before deleting the old one. `list-bedrock-keys.sh` and `revoke-bedrock-key.sh`
+take the same `--access-key` flag.
 
 ## The three approaches
 
@@ -68,5 +85,8 @@ uv run bedrock_anthropic_sdk_test.py   # Claude via the Anthropic Bedrock SDK
 
 | Variable | Required | Default | Notes |
 |---|---|---|---|
-| `AWS_BEARER_TOKEN_BEDROCK` | yes | — | Bedrock API key (bearer token) |
+| `AWS_BEARER_TOKEN_BEDROCK` | yes* | — | Bedrock API key (bearer token) |
+| `AWS_ACCESS_KEY_ID` / `AWS_SECRET_ACCESS_KEY` | for `bedrock_access_key_test.py` | — | Or set `AWS_PROFILE` instead |
 | `AWS_REGION` | no | `us-east-1` | Region the scripts target |
+
+\* Not used by `bedrock_access_key_test.py`, which ignores it if set.
